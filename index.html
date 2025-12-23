@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ansar VDP Bio Data Input</title>
+    <!-- Bootstrap CSS for Design -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <style>
+        body { background-color: #f4f6f9; padding: 20px; }
+        .container { max-width: 600px; background: white; padding: 30px; border-radius: 10px; box-shadow: 0 0 10px rgba(0,0,0,0.1); }
+        .input-group-text { cursor: pointer; background-color: #0d6efd; color: white; }
+        .input-group-text:hover { background-color: #0b5ed7; }
+        h2 { color: #2c3e50; margin-bottom: 20px; text-align: center; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h2>Ansar VDP Bio Data Input</h2>
+    
+    <form id="bioDataForm">
+        
+        <!-- 1. Select Trade -->
+        <div class="mb-3">
+            <label class="form-label">1. Trade Select (ট্রেড নির্বাচন করুন)</label>
+            <div class="input-group">
+                <select class="form-select" id="trade" required>
+                    <option value="">-- ট্রেড সিলেক্ট করুন --</option>
+                </select>
+                <!-- Admin Feature Simulation -->
+                <span class="input-group-text" onclick="addNewItem('trades', 'trade')"</span>
+            </div>
+        </div>
+
+        <!-- 2. Student Name -->
+        <div class="mb-3">
+            <label class="form-label">2. Student Name (শিক্ষার্থীর নাম)</label>
+            <input type="text" class="form-control" id="studentName" required>
+        </div>
+
+        <!-- 3. Father Name -->
+        <div class="mb-3">
+            <label class="form-label">3. Father Name (পিতার নাম)</label>
+            <input type="text" class="form-control" id="fatherName" required>
+        </div>
+
+        <!-- 4. Mother Name -->
+        <div class="mb-3">
+            <label class="form-label">4. Mother Name (মাতার নাম)</label>
+            <input type="text" class="form-control" id="motherName" required>
+        </div>
+
+        <!-- 5. Mobile Number -->
+        <div class="mb-3">
+            <label class="form-label">5. Mobile Number (মোবাইল নম্বর)</label>
+            <input type="number" class="form-control" id="mobileNumber" required>
+        </div>
+
+        <!-- 6. Parent Number -->
+        <div class="mb-3">
+            <label class="form-label">6. Parent Number (অভিভাবকের নম্বর)</label>
+            <input type="number" class="form-control" id="parentNumber" required>
+        </div>
+
+        <!-- 7. District Select + Add -->
+        <div class="mb-3">
+            <label class="form-label">7. District (জেলা)</label>
+            <div class="input-group">
+                <select class="form-select" id="district" required>
+                    <option value="">-- জেলা সিলেক্ট করুন --</option>
+                </select>
+                <span class="input-group-text" onclick="addNewItem('districts', 'district')">+ Add New</span>
+            </div>
+        </div>
+
+        <!-- 8. Upazila Select + Add -->
+        <div class="mb-3">
+            <label class="form-label">8. Upazila (উপজেলা)</label>
+            <div class="input-group">
+                <select class="form-select" id="upazila" required>
+                    <option value="">-- উপজেলা সিলেক্ট করুন --</option>
+                </select>
+                <span class="input-group-text" onclick="addNewItem('upazilas', 'upazila')">+ Add New</span>
+            </div>
+        </div>
+
+        <button type="submit" class="btn btn-primary w-100">Submit Bio Data</button>
+    </form>
+</div>
+
+<!-- Firebase SDK -->
+<script type="module">
+  // Import the functions you need from the SDKs you need
+  import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
+  import { getFirestore, collection, addDoc, getDocs, query, orderBy, onSnapshot } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
+
+  // Your web app's Firebase configuration
+  const firebaseConfig = {
+    apiKey: "AIzaSyBEfs_yi_U5AObahTTLQGK5Sj4k1wSBXb0",
+    authDomain: "ansar-vdp.firebaseapp.com",
+    projectId: "ansar-vdp",
+    storageBucket: "ansar-vdp.firebasestorage.app",
+    messagingSenderId: "934221161236",
+    appId: "1:934221161236:web:bd4797c63c4fd5418f9801"
+  };
+
+  // Initialize Firebase
+  const app = initializeApp(firebaseConfig);
+  const db = getFirestore(app);
+
+  // --- Global Functions to handle logic ---
+  
+  // 1. Dropdown গুলোতে ডাটা লোড করা (Real-time listener)
+  function loadDropdownData(collectionName, elementId) {
+      const q = query(collection(db, collectionName), orderBy("name"));
+      const selectElement = document.getElementById(elementId);
+      
+      onSnapshot(q, (snapshot) => {
+          selectElement.innerHTML = `<option value="">-- সিলেক্ট করুন --</option>`;
+          snapshot.forEach((doc) => {
+              const data = doc.data();
+              const option = document.createElement("option");
+              option.value = data.name;
+              option.textContent = data.name;
+              selectElement.appendChild(option);
+          });
+      });
+  }
+
+  // Load Initial Data
+  loadDropdownData('trades', 'trade');
+  loadDropdownData('districts', 'district');
+  loadDropdownData('upazilas', 'upazila');
+
+  // 2. নতুন আইটেম অ্যাড করার ফাংশন (Trade, District, Upazila)
+  window.addNewItem = async (collectionName, elementId) => {
+      const newItemName = prompt(`নতুন ${elementId} এর নাম লিখুন:`);
+      
+      if (newItemName && newItemName.trim() !== "") {
+          try {
+              await addDoc(collection(db, collectionName), {
+                  name: newItemName.trim()
+              });
+              alert("সফলভাবে যুক্ত হয়েছে!");
+          } catch (e) {
+              console.error("Error adding document: ", e);
+              alert("যুক্ত করতে সমস্যা হয়েছে।");
+          }
+      }
+  };
+
+  // 3. ফর্ম সাবমিট এবং ডাটা সেভ করা
+  document.getElementById("bioDataForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+
+      const submitBtn = document.querySelector("button[type='submit']");
+      submitBtn.disabled = true;
+      submitBtn.innerText = "Saving...";
+
+      const studentData = {
+          trade: document.getElementById("trade").value,
+          studentName: document.getElementById("studentName").value,
+          fatherName: document.getElementById("fatherName").value,
+          motherName: document.getElementById("motherName").value,
+          mobileNumber: document.getElementById("mobileNumber").value,
+          parentNumber: document.getElementById("parentNumber").value,
+          district: document.getElementById("district").value,
+          upazila: document.getElementById("upazila").value,
+          timestamp: new Date()
+      };
+
+      try {
+          await addDoc(collection(db, "students_biodata"), studentData);
+          alert("ডাটা সফলভাবে সেভ হয়েছে!");
+          document.getElementById("bioDataForm").reset();
+      } catch (e) {
+          console.error("Error adding document: ", e);
+          alert("ডাটা সেভ করতে সমস্যা হয়েছে। কনসোল চেক করুন।");
+      } finally {
+          submitBtn.disabled = false;
+          submitBtn.innerText = "Submit Bio Data";
+      }
+  });
+
+</script>
+
+</body>
+</html>
